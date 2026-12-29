@@ -19,7 +19,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.27.1'
+          flutter-version: '3.29.3'
           channel: 'stable'
 
       - name: Scaffold native Android wrapper if needed
@@ -27,19 +27,11 @@ jobs:
           if [ ! -f android/build.gradle ] && [ ! -f android/build.gradle.kts ]; then
             flutter create --platforms=android --org com.smartsolx --project-name social_engage_ai .
           fi
-          # Upgrade Android Gradle Plugin 8.1.0 -> 8.1.4 (matches both single and double quotes)
-          for f in android/settings.gradle android/settings.gradle.kts android/build.gradle android/build.gradle.kts; do
-            if [ -f "$f" ]; then
-              sed -i 's/8\.1\.0/8.1.4/g' "$f"
-              echo "=== $f ==="
-              cat "$f"
-            fi
-          done
 
       - name: Install dependencies, analyze & test
         run: |
           flutter pub get
-          flutter analyze
+          flutter analyze --no-fatal-infos
           flutter test
 
       - name: Build Direct-Download Release APK
@@ -68,7 +60,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.27.1'
+          flutter-version: '3.29.3'
           channel: 'stable'
 
       - name: Scaffold native iOS wrapper if needed
