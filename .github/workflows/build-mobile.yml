@@ -1,0 +1,81 @@
+name: Build Social Engage AI Mobile App (Android APK + Play Store AAB + iOS)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build-android:
+    name: Build Android APK & Play Store AAB
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.1'
+          channel: 'stable'
+
+      - name: Scaffold native Android wrapper if needed
+        run: |
+          if [ ! -f android/build.gradle ] && [ ! -f android/build.gradle.kts ]; then
+            flutter create --platforms=android --org com.smartsolx --project-name social_engage_ai .
+          fi
+
+      - name: Install dependencies, analyze & test
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+
+      - name: Build Direct-Download Release APK
+        run: flutter build apk --release
+
+      - name: Build Google Play Store App Bundle (AAB)
+        run: flutter build appbundle --release
+
+      - name: Upload Android APK Artifact (Website Download)
+        uses: actions/upload-artifact@v4
+        with:
+          name: social-engage-ai-android-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Upload Play Store AAB Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: social-engage-ai-playstore-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+
+  build-ios:
+    name: Build iOS (App Store / TestFlight Ready)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.1'
+          channel: 'stable'
+
+      - name: Scaffold native iOS wrapper if needed
+        run: |
+          if [ ! -d ios/Runner.xcodeproj ]; then
+            flutter create --platforms=ios --org com.smartsolx --project-name social_engage_ai .
+          fi
+
+      - name: Install dependencies & build iOS (no-codesign verification)
+        run: |
+          flutter pub get
+          flutter build ios --release --no-codesign
+
+      - name: Upload iOS Runner Archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: social-engage-ai-ios-build
+          path: build/ios/iphoneos/Runner.app

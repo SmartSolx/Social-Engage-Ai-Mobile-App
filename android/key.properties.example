@@ -1,0 +1,10 @@
+# Copy this file to android/key.properties and fill in your Google Play upload keystore details.
+# NEVER commit android/key.properties or your .jks keystore file to Git!
+#
+# Generate a keystore with:
+# keytool -genkey -v -keystore social-engage-upload-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+
+storePassword=REPLACE_WITH_STORE_PASSWORD
+keyPassword=REPLACE_WITH_KEY_PASSWORD
+keyAlias=upload
+storeFile=../social-engage-upload-key.jks
