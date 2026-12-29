@@ -26,7 +26,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> with SingleTickerProv
     super.dispose();
   }
 
-  Future<void> _openPersonaEditor(BuildContext context, {WritingPersona? existing}) async {
+  Future<void> _openPersonaEditor({WritingPersona? existing}) async {
     final nameCtrl = TextEditingController(text: existing?.personaName ?? '');
     final bgCtrl = TextEditingController(text: existing?.professionalBackground ?? '');
     final industryCtrl = TextEditingController(text: existing?.industry ?? '');
@@ -183,7 +183,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> with SingleTickerProv
                     ),
                     FilledButton.tonalIcon(
                       onPressed: state.personas.length < state.maxPersonas
-                          ? () => _openPersonaEditor(context)
+                          ? () => _openPersonaEditor()
                           : null,
                       icon: const Icon(Icons.add, size: 18),
                       label: const Text('Add'),
@@ -216,7 +216,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> with SingleTickerProv
                           ),
                           trailing: IconButton(
                             icon: const Icon(Icons.edit_outlined),
-                            onPressed: () => _openPersonaEditor(context, existing: p),
+                            onPressed: () => _openPersonaEditor(existing: p),
                           ),
                         ),
                       )),

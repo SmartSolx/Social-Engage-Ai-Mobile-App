@@ -215,7 +215,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const Text('AI Engine & BYOK Key', style: TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
-                    initialValue: ['groq', 'gemini', 'openrouter', 'cloudflare', 'custom'].contains(settings.preferredProvider)
+                    value: ['groq', 'gemini', 'openrouter', 'cloudflare', 'custom'].contains(settings.preferredProvider)
                         ? settings.preferredProvider
                         : 'groq',
                     decoration: const InputDecoration(labelText: 'AI Provider'),
