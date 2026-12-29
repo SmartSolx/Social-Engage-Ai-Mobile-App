@@ -27,13 +27,14 @@ jobs:
           if [ ! -f android/build.gradle ] && [ ! -f android/build.gradle.kts ]; then
             flutter create --platforms=android --org com.smartsolx --project-name social_engage_ai .
           fi
-          # Upgrade Android Gradle Plugin 8.1.0 -> 8.1.4 (required by androidx.webkit:1.14.0)
-          if [ -f android/settings.gradle ]; then
-            sed -i 's/com\.android\.application" version "8\.1\.0"/com.android.application" version "8.1.4"/g' android/settings.gradle
-          fi
-          if [ -f android/settings.gradle.kts ]; then
-            sed -i 's/com\.android\.application") version "8\.1\.0"/com.android.application") version "8.1.4"/g' android/settings.gradle.kts
-          fi
+          # Upgrade Android Gradle Plugin 8.1.0 -> 8.1.4 (matches both single and double quotes)
+          for f in android/settings.gradle android/settings.gradle.kts android/build.gradle android/build.gradle.kts; do
+            if [ -f "$f" ]; then
+              sed -i 's/8\.1\.0/8.1.4/g' "$f"
+              echo "=== $f ==="
+              cat "$f"
+            fi
+          done
 
       - name: Install dependencies, analyze & test
         run: |
