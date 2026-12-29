@@ -10,6 +10,23 @@
   const badgeMap = new Map(); // editor -> badgeEl
   let editorSeq = 0;
 
+  // Exact Chrome Extension BrandLogo SVG (`extension/src/content/ui/popover.js`)
+  const LOGO_SVG = `
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true" style="display:block;flex-shrink:0;">
+      <defs>
+        <linearGradient id="seMobGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#1E1B4B"/>
+          <stop offset="50%" stop-color="#6366F1"/>
+          <stop offset="100%" stop-color="#22D3EE"/>
+        </linearGradient>
+      </defs>
+      <rect x="1.5" y="1.5" width="21" height="21" rx="6.5" fill="url(#seMobGrad)"/>
+      <path d="M8.4 6.2H15.6C17.2 6.2 18.4 7.4 18.4 9V13.4C18.4 15 17.2 16.2 15.6 16.2H10.6L6.6 18.8L7.6 15.9C6.4 15.4 5.6 14.5 5.6 13.4V9C5.6 7.4 6.8 6.2 8.4 6.2Z" fill="#FFFFFF"/>
+      <path d="M11.8 8.3L12.7 10.6L15 11.5L12.7 12.4L11.8 14.7L10.9 12.4L8.6 11.5L10.9 10.6L11.8 8.3Z" fill="url(#seMobGrad)"/>
+      <circle cx="15.6" cy="8.7" r="1" fill="url(#seMobGrad)"/>
+    </svg>
+  `;
+
   function detectPlatform() {
     const h = (window.location.hostname || '').toLowerCase();
     if (h.includes('linkedin.com')) return 'linkedin';
@@ -134,25 +151,29 @@
 
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.innerHTML = '✨ AI';
+    btn.innerHTML = `${LOGO_SVG}<span>AI</span>`;
     btn.setAttribute('aria-label', 'Open Social Engage AI Assistant');
+    // Matches exact Chrome Extension trigger pill style
     btn.style.cssText = [
       'position:fixed',
       'pointer-events:auto',
       'display:inline-flex',
       'align-items:center',
       'justify-content:center',
+      'gap:5px',
       'height:28px',
-      'padding:0 10px',
+      'padding:0 9px',
       'border-radius:999px',
-      'border:1px solid rgba(255,255,255,0.28)',
-      'background:linear-gradient(135deg,#4f46e5,#7c3aed)',
-      'color:#ffffff',
+      'border:1px solid rgba(99,102,241,0.58)',
+      'background:linear-gradient(135deg,rgba(14,21,53,0.92),rgba(30,27,75,0.92))',
+      'backdrop-filter:blur(8px)',
+      '-webkit-backdrop-filter:blur(8px)',
+      'color:#22d3ee',
       'font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif',
-      'font-size:12px',
+      'font-size:11px',
       'font-weight:700',
-      'letter-spacing:0.2px',
-      'box-shadow:0 4px 12px rgba(79,70,229,0.45)',
+      'letter-spacing:0.02em',
+      'box-shadow:0 4px 14px rgba(99,102,241,0.38)',
       'cursor:pointer',
       'z-index:2147483647',
       'transition:transform 0.12s ease',

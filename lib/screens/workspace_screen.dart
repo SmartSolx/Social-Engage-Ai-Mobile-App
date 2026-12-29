@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../theme/app_theme.dart';
+import '../widgets/brand_widgets.dart';
 
 class WorkspaceScreen extends StatefulWidget {
   const WorkspaceScreen({super.key});
@@ -71,7 +73,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> with SingleTickerProv
                 decoration: const InputDecoration(labelText: 'Custom AI Instructions'),
               ),
               const SizedBox(height: 16),
-              FilledButton(
+              NeonButton(
                 onPressed: () async {
                   final state = context.read<AppState>();
                   final p = WritingPersona(
@@ -158,6 +160,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> with SingleTickerProv
         title: const Text('Workspace'),
         bottom: TabBar(
           controller: _tabCtrl,
+          indicatorColor: AppTheme.accentCyan,
+          labelColor: AppTheme.accentCyan,
           tabs: const [
             Tab(icon: Icon(Icons.record_voice_over_outlined), text: 'Brand Voice'),
             Tab(icon: Icon(Icons.inbox_outlined), text: 'Synced Inbox'),
@@ -167,7 +171,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> with SingleTickerProv
       body: TabBarView(
         controller: _tabCtrl,
         children: [
-          // Tab 1: Personas
           RefreshIndicator(
             onRefresh: state.refreshPersonas,
             child: ListView(
@@ -181,7 +184,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> with SingleTickerProv
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                       ),
                     ),
-                    FilledButton.tonalIcon(
+                    OutlinedButton.icon(
                       onPressed: state.personas.length < state.maxPersonas
                           ? () => _openPersonaEditor()
                           : null,
@@ -192,19 +195,17 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> with SingleTickerProv
                 ),
                 const SizedBox(height: 12),
                 if (state.personas.isEmpty)
-                  const Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Text('No writing personas loaded yet.'),
-                    ),
-                  )
+                  const GlassCard(child: Text('No writing personas loaded yet.'))
                 else
-                  ...state.personas.map((p) => Card(
+                  ...state.personas.map((p) => GlassCard(
                         margin: const EdgeInsets.only(bottom: 10),
+                        highlightBorder: p.isActive,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                         child: ListTile(
+                          contentPadding: EdgeInsets.zero,
                           leading: Icon(
                             p.isActive ? Icons.check_circle : Icons.person_outline,
-                            color: p.isActive ? Colors.green : null,
+                            color: p.isActive ? AppTheme.emerald : null,
                           ),
                           title: Text(p.personaName, style: const TextStyle(fontWeight: FontWeight.bold)),
                           subtitle: Text(
@@ -223,41 +224,35 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> with SingleTickerProv
               ],
             ),
           ),
-
-          // Tab 2: Synced Inbox Queue
           RefreshIndicator(
             onRefresh: state.refreshInboxMessages,
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 if (state.usage?.planId == 'free')
-                  const Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Text(
-                        'Synced Inbox Queue is available on Pro & Premium plans. You can still use AI Comment & Rewrite inside the Smart Social Browser!',
-                      ),
+                  const GlassCard(
+                    child: Text(
+                      'Synced Inbox Queue is available on Pro & Premium plans. You can still use AI Comment & Rewrite inside the Smart Social Browser!',
                     ),
                   )
                 else if (state.inboxMessages.isEmpty)
-                  const Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Text(
-                        'No synced DM threads yet. Open any LinkedIn/FB/IG/X DM in the Smart Social Browser and tap "Sync to Studio".',
-                      ),
+                  const GlassCard(
+                    child: Text(
+                      'No synced DM threads yet. Open any LinkedIn/FB/IG/X DM in the Smart Social Browser and tap "Sync DM".',
                     ),
                   )
                 else
-                  ...state.inboxMessages.map((msg) => Card(
+                  ...state.inboxMessages.map((msg) => GlassCard(
                         margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                         child: ListTile(
+                          contentPadding: EdgeInsets.zero,
                           title: Row(
                             children: [
                               Expanded(
                                 child: Text(msg.senderName, style: const TextStyle(fontWeight: FontWeight.bold)),
                               ),
-                              Chip(label: Text(msg.platform.toUpperCase())),
+                              BrandPillBadge(label: msg.platform.toUpperCase(), color: AppTheme.accentCyan),
                             ],
                           ),
                           subtitle: Padding(
@@ -266,7 +261,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> with SingleTickerProv
                           ),
                           trailing: IconButton(
                             tooltip: 'Generate AI Reply',
-                            icon: const Icon(Icons.auto_awesome),
+                            icon: const Icon(Icons.auto_awesome, color: AppTheme.accentCyan),
                             onPressed: () => _replyToInboxItem(msg),
                           ),
                         ),

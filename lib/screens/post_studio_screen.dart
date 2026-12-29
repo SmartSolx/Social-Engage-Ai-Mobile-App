@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../state/app_state.dart';
+import '../theme/app_theme.dart';
+import '../widgets/brand_widgets.dart';
 
 class PostStudioScreen extends StatefulWidget {
   const PostStudioScreen({super.key});
@@ -122,126 +124,125 @@ class _PostStudioScreenState extends State<PostStudioScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text('Idea or Core Post Draft', style: TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _ideaCtrl,
-                    maxLines: 4,
-                    decoration: const InputDecoration(
-                      hintText: 'Write a rough idea or draft to repurpose across LinkedIn, X, Facebook & Instagram...',
-                    ),
+          GlassCard(
+            highlightBorder: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text('Idea or Core Post Draft', style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _ideaCtrl,
+                  maxLines: 4,
+                  decoration: const InputDecoration(
+                    hintText: 'Write a rough idea or draft to repurpose across LinkedIn, X, Facebook & Instagram...',
                   ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _keywordsCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'SEO / GEO Keywords (Optional)',
+                    hintText: 'e.g., SaaS growth, LinkedIn strategy',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  children: ['linkedin', 'x', 'facebook', 'instagram'].map((p) {
+                    return FilterChip(
+                      label: Text(p.toUpperCase()),
+                      selected: _selectedPlatforms.contains(p),
+                      onSelected: (sel) {
+                        setState(() {
+                          if (sel) {
+                            _selectedPlatforms.add(p);
+                          } else if (_selectedPlatforms.length > 1) {
+                            _selectedPlatforms.remove(p);
+                          }
+                        });
+                      },
+                    );
+                  }).toList(),
+                ),
+                if (_error != null) ...[
                   const SizedBox(height: 10),
-                  TextField(
-                    controller: _keywordsCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'SEO / GEO Keywords (Optional)',
-                      hintText: 'e.g., SaaS growth, LinkedIn strategy',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    children: ['linkedin', 'x', 'facebook', 'instagram'].map((p) {
-                      return FilterChip(
-                        label: Text(p.toUpperCase()),
-                        selected: _selectedPlatforms.contains(p),
-                        onSelected: (sel) {
-                          setState(() {
-                            if (sel) {
-                              _selectedPlatforms.add(p);
-                            } else if (_selectedPlatforms.length > 1) {
-                              _selectedPlatforms.remove(p);
-                            }
-                          });
-                        },
-                      );
-                    }).toList(),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 10),
-                    Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                  ],
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _loadingHooks ? null : _optimizeHooks,
-                          icon: const Icon(Icons.lightbulb_outline, size: 18),
-                          label: Text(_loadingHooks ? 'Finding...' : 'SEO Hooks'),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: _repurposing ? null : _repurpose,
-                          icon: const Icon(Icons.auto_awesome, size: 18),
-                          label: Text(_repurposing ? 'Creating...' : 'Repurpose'),
-                        ),
-                      ),
-                    ],
-                  ),
+                  Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 ],
-              ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _loadingHooks ? null : _optimizeHooks,
+                        icon: const Icon(Icons.lightbulb_outline, size: 18),
+                        label: Text(_loadingHooks ? 'Finding...' : 'SEO Hooks'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: NeonButton(
+                        loading: _repurposing,
+                        onPressed: _repurpose,
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.auto_awesome, size: 17),
+                            SizedBox(width: 6),
+                            Text('Repurpose'),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
           if (_hooks.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Suggested Viral Hooks (Tap to use)', style: TextStyle(fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 8),
-                    ..._hooks.map((h) => ListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.bolt, size: 18),
-                          title: Text(h),
-                          onTap: () => setState(() => _ideaCtrl.text = '$h\n\n${_ideaCtrl.text}'),
-                        )),
-                  ],
-                ),
+            GlassCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Suggested Viral Hooks (Tap to use)', style: TextStyle(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  ..._hooks.map((h) => ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.bolt, size: 18, color: AppTheme.accentCyan),
+                        title: Text(h),
+                        onTap: () => setState(() => _ideaCtrl.text = '$h\n\n${_ideaCtrl.text}'),
+                      )),
+                ],
               ),
             ),
           ],
           if (_variants.isNotEmpty) ...[
             const SizedBox(height: 14),
-            ..._variants.entries.map((entry) => Card(
+            ..._variants.entries.map((entry) => GlassCard(
                   margin: const EdgeInsets.only(bottom: 10),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Chip(label: Text(entry.key.toUpperCase())),
-                            const Spacer(),
-                            IconButton(
-                              icon: const Icon(Icons.copy, size: 18),
-                              onPressed: () {
-                                Clipboard.setData(ClipboardData(text: entry.value));
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('${entry.key.toUpperCase()} variant copied!')),
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        SelectableText(entry.value),
-                      ],
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          BrandPillBadge(label: entry.key.toUpperCase(), color: AppTheme.accentCyan),
+                          const Spacer(),
+                          IconButton(
+                            icon: const Icon(Icons.copy, size: 18),
+                            onPressed: () {
+                              Clipboard.setData(ClipboardData(text: entry.value));
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('${entry.key.toUpperCase()} variant copied!')),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      SelectableText(entry.value),
+                    ],
                   ),
                 )),
             Row(
@@ -249,20 +250,21 @@ class _PostStudioScreenState extends State<PostStudioScreen> {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: _saving ? null : () => _saveOrPublish('draft'),
-                    child: const Text('Save Draft'),
+                    child: const Text('Draft'),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: OutlinedButton(
                     onPressed: _saving ? null : () => _saveOrPublish('schedule'),
-                    child: const Text('Schedule (+2h)'),
+                    child: const Text('Schedule'),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: FilledButton(
-                    onPressed: _saving ? null : () => _saveOrPublish('publish_now'),
+                  child: NeonButton(
+                    loading: _saving,
+                    onPressed: () => _saveOrPublish('publish_now'),
                     child: const Text('Publish'),
                   ),
                 ),
@@ -273,18 +275,24 @@ class _PostStudioScreenState extends State<PostStudioScreen> {
           Text('Scheduled & Saved Posts', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           if (state.scheduledPosts.isEmpty)
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Text('No scheduled or saved posts yet.'),
-              ),
-            )
+            const GlassCard(child: Text('No scheduled or saved posts yet.'))
           else
-            ...state.scheduledPosts.map((post) => Card(
+            ...state.scheduledPosts.map((post) => GlassCard(
                   margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   child: ListTile(
+                    contentPadding: EdgeInsets.zero,
                     title: Text(post.coreContent, maxLines: 2, overflow: TextOverflow.ellipsis),
-                    subtitle: Text('${post.platforms.join(", ").toUpperCase()} • ${post.status.toUpperCase()}'),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Wrap(
+                        spacing: 6,
+                        children: [
+                          BrandPillBadge(label: post.platforms.join(', ').toUpperCase(), color: AppTheme.accentCyan),
+                          BrandPillBadge(label: post.status.toUpperCase(), color: AppTheme.emerald),
+                        ],
+                      ),
+                    ),
                     trailing: IconButton(
                       icon: const Icon(Icons.delete_outline),
                       onPressed: () async {

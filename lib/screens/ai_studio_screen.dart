@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 import '../config/app_config.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/brand_widgets.dart';
 
 class AiStudioScreen extends StatefulWidget {
   const AiStudioScreen({super.key});
@@ -14,7 +15,7 @@ class AiStudioScreen extends StatefulWidget {
 }
 
 class _AiStudioScreenState extends State<AiStudioScreen> {
-  String _mode = 'comment'; // 'comment' | 'dm' | 'rewrite'
+  String _mode = 'comment';
   String _platform = 'linkedin';
   String _commentTone = 'insightful';
   String _inboxTone = 'professional';
@@ -100,14 +101,15 @@ class _AiStudioScreenState extends State<AiStudioScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('AI Comment & DM Studio'),
+        title: const BrandLogoWidget(iconSize: 26, fontSize: 15),
         actions: [
           if (state.usage != null)
             Padding(
               padding: const EdgeInsets.only(right: 12),
-              child: Chip(
-                label: Text('${state.usage!.used}/${state.usage!.limit}'),
-                avatar: const Icon(Icons.bolt, size: 16),
+              child: BrandPillBadge(
+                label: '${state.usage!.used}/${state.usage!.limit}',
+                icon: Icons.bolt,
+                color: AppTheme.accentCyan,
               ),
             ),
         ],
@@ -129,140 +131,136 @@ class _AiStudioScreenState extends State<AiStudioScreen> {
             spacing: 8,
             runSpacing: 8,
             children: AppConfig.platforms.map((p) {
-              final active = _platform == p.id;
               return ChoiceChip(
                 label: Text(p.name),
-                selected: active,
+                selected: _platform == p.id,
                 onSelected: (_) => setState(() => _platform = p.id),
               );
             }).toList(),
           ),
           const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
+          GlassCard(
+            highlightBorder: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _mode == 'comment'
+                            ? 'Post Content'
+                            : _mode == 'dm'
+                                ? 'Incoming DM / Message'
+                                : 'Your Rough Draft',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: _pasteClipboard,
+                      icon: const Icon(Icons.content_paste, size: 16),
+                      label: const Text('Paste'),
+                    ),
+                  ],
+                ),
+                TextField(
+                  controller: _inputCtrl,
+                  maxLines: 4,
+                  decoration: InputDecoration(
+                    hintText: _mode == 'comment'
+                        ? 'Paste LinkedIn, Facebook, Instagram, or X post text...'
+                        : _mode == 'dm'
+                            ? 'Paste the incoming DM message here...'
+                            : 'Write your rough comment or message to polish...',
+                  ),
+                ),
+                if (_mode != 'rewrite') ...[
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _authorCtrl,
+                    decoration: InputDecoration(
+                      labelText: _mode == 'comment' ? 'Post Author (Optional)' : 'Sender Name (Optional)',
+                      prefixIcon: const Icon(Icons.person_outline, size: 18),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                const Text('Select Writing Tone', style: TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: tones.map((t) {
+                    return ChoiceChip(
+                      label: Text('${t.emoji} ${t.label}'),
+                      selected: selectedTone == t.id,
+                      onSelected: (_) => setState(() {
+                        if (_mode == 'dm') {
+                          _inboxTone = t.id;
+                        } else {
+                          _commentTone = t.id;
+                        }
+                      }),
+                    );
+                  }).toList(),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 10),
+                  Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 13)),
+                ],
+                const SizedBox(height: 16),
+                NeonButton(
+                  loading: _generating,
+                  onPressed: _generate,
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.auto_awesome, size: 18),
+                      SizedBox(width: 8),
+                      Text('Generate with AI'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (_resultCtrl.text.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            GlassCard(
+              highlightBorder: true,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
                     children: [
-                      Expanded(
-                        child: Text(
-                          _mode == 'comment'
-                              ? 'Post Content'
-                              : _mode == 'dm'
-                                  ? 'Incoming DM / Message'
-                                  : 'Your Rough Draft',
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
+                      const Icon(Icons.check_circle, color: AppTheme.emerald, size: 18),
+                      const SizedBox(width: 6),
+                      const Expanded(
+                        child: Text('Generated Draft (Editable)', style: TextStyle(fontWeight: FontWeight.bold)),
                       ),
-                      TextButton.icon(
-                        onPressed: _pasteClipboard,
-                        icon: const Icon(Icons.content_paste, size: 16),
-                        label: const Text('Paste'),
+                      IconButton(
+                        tooltip: 'Copy',
+                        icon: const Icon(Icons.copy, size: 20),
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: _resultCtrl.text));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Copied to clipboard!')),
+                          );
+                        },
+                      ),
+                      IconButton(
+                        tooltip: 'Share',
+                        icon: const Icon(Icons.share, size: 20),
+                        onPressed: () => Share.share(_resultCtrl.text),
                       ),
                     ],
                   ),
-                  TextField(
-                    controller: _inputCtrl,
-                    maxLines: 4,
-                    decoration: InputDecoration(
-                      hintText: _mode == 'comment'
-                          ? 'Paste LinkedIn, Facebook, Instagram, or X post text...'
-                          : _mode == 'dm'
-                              ? 'Paste the incoming DM message here...'
-                              : 'Write your rough comment or message to polish...',
-                    ),
-                  ),
-                  if (_mode != 'rewrite') ...[
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: _authorCtrl,
-                      decoration: InputDecoration(
-                        labelText: _mode == 'comment' ? 'Post Author (Optional)' : 'Sender Name (Optional)',
-                        prefixIcon: const Icon(Icons.person_outline, size: 18),
-                      ),
-                    ),
+                  TextField(controller: _resultCtrl, maxLines: 5),
+                  if (_metaInfo != null) ...[
+                    const SizedBox(height: 8),
+                    Text(_metaInfo!, style: Theme.of(context).textTheme.bodySmall),
                   ],
-                  const SizedBox(height: 14),
-                  const Text('Select Tone', style: TextStyle(fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: tones.map((t) {
-                      return ChoiceChip(
-                        label: Text('${t.emoji} ${t.label}'),
-                        selected: selectedTone == t.id,
-                        onSelected: (_) => setState(() {
-                          if (_mode == 'dm') {
-                            _inboxTone = t.id;
-                          } else {
-                            _commentTone = t.id;
-                          }
-                        }),
-                      );
-                    }).toList(),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 10),
-                    Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 13)),
-                  ],
-                  const SizedBox(height: 14),
-                  FilledButton.icon(
-                    onPressed: _generating ? null : _generate,
-                    icon: _generating
-                        ? const SizedBox(
-                            height: 18,
-                            width: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                          )
-                        : const Icon(Icons.auto_awesome),
-                    label: Text(_generating ? 'Generating...' : 'Generate with AI'),
-                  ),
                 ],
-              ),
-            ),
-          ),
-          if (_resultCtrl.text.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.check_circle, color: AppTheme.emerald, size: 18),
-                        const SizedBox(width: 6),
-                        const Expanded(
-                          child: Text('Generated Draft (Editable)', style: TextStyle(fontWeight: FontWeight.bold)),
-                        ),
-                        IconButton(
-                          tooltip: 'Copy',
-                          icon: const Icon(Icons.copy, size: 20),
-                          onPressed: () {
-                            Clipboard.setData(ClipboardData(text: _resultCtrl.text));
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Copied to clipboard!')),
-                            );
-                          },
-                        ),
-                        IconButton(
-                          tooltip: 'Share',
-                          icon: const Icon(Icons.share, size: 20),
-                          onPressed: () => Share.share(_resultCtrl.text),
-                        ),
-                      ],
-                    ),
-                    TextField(controller: _resultCtrl, maxLines: 5),
-                    if (_metaInfo != null) ...[
-                      const SizedBox(height: 8),
-                      Text(_metaInfo!, style: Theme.of(context).textTheme.bodySmall),
-                    ],
-                  ],
-                ),
               ),
             ),
           ],
@@ -270,20 +268,25 @@ class _AiStudioScreenState extends State<AiStudioScreen> {
           Text('Recent Generations', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           if (state.generations.isEmpty)
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Text('No generations yet. Create your first AI comment or reply above!'),
-              ),
+            const GlassCard(
+              child: Text('No generations yet. Create your first AI comment or reply above!'),
             )
           else
-            ...state.generations.take(10).map((g) => Card(
+            ...state.generations.take(10).map((g) => GlassCard(
                   margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   child: ListTile(
+                    contentPadding: EdgeInsets.zero,
                     title: Text(g.generatedContent, maxLines: 3, overflow: TextOverflow.ellipsis),
                     subtitle: Padding(
                       padding: const EdgeInsets.only(top: 6),
-                      child: Text('${g.platform.toUpperCase()} • ${g.tone} • ${g.sentiment}'),
+                      child: Wrap(
+                        spacing: 6,
+                        children: [
+                          BrandPillBadge(label: g.platform.toUpperCase(), color: AppTheme.accentCyan),
+                          BrandPillBadge(label: g.tone, color: AppTheme.primaryViolet),
+                        ],
+                      ),
                     ),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,

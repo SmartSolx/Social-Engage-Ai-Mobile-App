@@ -1,11 +1,14 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../config/app_config.dart';
 import '../models/models.dart';
+import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ai_assistant_sheet.dart';
+import '../widgets/brand_widgets.dart';
 
 class SmartBrowserScreen extends StatefulWidget {
   const SmartBrowserScreen({super.key});
@@ -97,9 +100,17 @@ class _SmartBrowserScreenState extends State<SmartBrowserScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: 8,
+        leadingWidth: 44,
+        leading: const Padding(
+          padding: EdgeInsets.only(left: 12),
+          child: Center(child: BrandLogoWidget(iconSize: 26, showText: false)),
+        ),
+        titleSpacing: 4,
         title: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
@@ -118,44 +129,67 @@ class _SmartBrowserScreenState extends State<SmartBrowserScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: _isMessagesView ? 'Go to Feed' : 'Go to Messages / DM',
-            icon: Icon(_isMessagesView ? Icons.dynamic_feed : Icons.mail_outline),
+            tooltip: _isMessagesView ? 'Switch to Feed' : 'Switch to Messages / DM',
+            icon: Icon(_isMessagesView ? Icons.dynamic_feed : Icons.mail_outline, size: 20),
             onPressed: () => _switchPlatform(_activePlatform, messages: !_isMessagesView),
           ),
           IconButton(
+            tooltip: isDark ? 'Day Mode' : 'Night Mode',
+            icon: Icon(isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined, size: 20),
+            onPressed: () => state.setThemeMode(isDark ? ThemeMode.light : ThemeMode.dark),
+          ),
+          IconButton(
             tooltip: 'Reload & Re-inject AI Badge',
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh, size: 20),
             onPressed: () => _controller.reload(),
           ),
         ],
         bottom: _progress > 0 && _progress < 100
             ? PreferredSize(
                 preferredSize: const Size.fromHeight(3),
-                child: LinearProgressIndicator(value: _progress / 100),
+                child: LinearProgressIndicator(
+                  value: _progress / 100,
+                  color: AppTheme.accentCyan,
+                  backgroundColor: Colors.transparent,
+                ),
               )
             : null,
       ),
       body: _bridgeScript.isEmpty
           ? const Center(child: CircularProgressIndicator())
           : WebViewWidget(controller: _controller),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppTheme.primaryIndigo,
-        foregroundColor: Colors.white,
-        onPressed: () {
-          _openAiAssistant(
-            WebComposerContext(
-              platform: _activePlatform.id,
-              mode: _isMessagesView ? 'dm' : 'comment',
-              postText: '',
-              author: '',
-              currentDraft: '',
-              threadUrl: '',
-              editorId: '',
+      floatingActionButton: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: AppTheme.brandGradient,
+          borderRadius: BorderRadius.circular(999),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x666366F1),
+              blurRadius: 18,
+              offset: Offset(0, 6),
             ),
-          );
-        },
-        icon: const Icon(Icons.auto_awesome),
-        label: const Text('AI Assist'),
+          ],
+        ),
+        child: FloatingActionButton.extended(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          foregroundColor: Colors.white,
+          onPressed: () {
+            _openAiAssistant(
+              WebComposerContext(
+                platform: _activePlatform.id,
+                mode: _isMessagesView ? 'dm' : 'comment',
+                postText: '',
+                author: '',
+                currentDraft: '',
+                threadUrl: '',
+                editorId: '',
+              ),
+            );
+          },
+          icon: const BrandLogoWidget(iconSize: 20, showText: false),
+          label: const Text('AI Assist', style: TextStyle(fontWeight: FontWeight.w700)),
+        ),
       ),
     );
   }

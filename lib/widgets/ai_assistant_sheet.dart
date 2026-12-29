@@ -5,7 +5,9 @@ import '../config/app_config.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import 'brand_widgets.dart';
 
+/// Matches the Chrome Extension Day/Night Popover (`extension/src/content/ui/popover.js`).
 class AiAssistantSheet extends StatefulWidget {
   final WebComposerContext composerContext;
   final Future<void> Function(String text) onInsertText;
@@ -48,8 +50,9 @@ class _AiAssistantSheetState extends State<AiAssistantSheet> {
     super.dispose();
   }
 
-  Future<void> _generate() async {
+  Future<void> _generateWithTone(String toneId) async {
     setState(() {
+      _selectedTone = toneId;
       _loading = true;
       _error = null;
     });
@@ -63,13 +66,13 @@ class _AiAssistantSheetState extends State<AiAssistantSheet> {
         res = await state.api.rewriteText(
           platform: widget.composerContext.platform,
           draftText: textToRewrite,
-          tone: _selectedTone,
+          tone: toneId,
         );
         _resultCtrl.text = (res['rewritten'] ?? '').toString();
       } else if (_mode == 'dm') {
         res = await state.api.generateInboxReply(
           platform: widget.composerContext.platform,
-          tone: _selectedTone,
+          tone: toneId,
           incomingMessage: _contextCtrl.text.trim(),
           senderName: widget.composerContext.author,
         );
@@ -77,7 +80,7 @@ class _AiAssistantSheetState extends State<AiAssistantSheet> {
       } else {
         res = await state.api.generateComment(
           platform: widget.composerContext.platform,
-          tone: _selectedTone,
+          tone: toneId,
           postText: _contextCtrl.text.trim(),
           postAuthor: widget.composerContext.author,
         );
@@ -118,35 +121,53 @@ class _AiAssistantSheetState extends State<AiAssistantSheet> {
   @override
   Widget build(BuildContext context) {
     final tones = _mode == 'dm' ? AppConfig.inboxTones : AppConfig.commentTones;
+    final state = context.watch<AppState>();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Padding(
       padding: EdgeInsets.only(
         left: 16,
         right: 16,
-        top: 14,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+        top: 12,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 18,
       ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0x4494A3B8) : const Color(0xFFCBD5E1),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
             Row(
               children: [
-                const Icon(Icons.auto_awesome, color: AppTheme.primaryIndigo),
+                const BrandLogoWidget(iconSize: 24, fontSize: 14),
                 const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Social Engage AI • ${widget.composerContext.platform.toUpperCase()}',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                  ),
+                BrandPillBadge(
+                  label: widget.composerContext.platform.toUpperCase(),
+                  color: AppTheme.accentCyan,
+                ),
+                const Spacer(),
+                IconButton(
+                  tooltip: isDark ? 'Day Mode' : 'Night Mode',
+                  icon: Icon(isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined, size: 20),
+                  onPressed: () => state.setThemeMode(isDark ? ThemeMode.light : ThemeMode.dark),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close),
+                  icon: const Icon(Icons.close, size: 20),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             SegmentedButton<String>(
               segments: const [
                 ButtonSegment(value: 'comment', label: Text('Comment')),
@@ -168,7 +189,7 @@ class _AiAssistantSheetState extends State<AiAssistantSheet> {
                 maxLines: 3,
                 decoration: const InputDecoration(
                   labelText: 'Your Draft Text to Polish',
-                  hintText: 'Write or edit your draft...',
+                  hintText: 'Write or edit your rough draft...',
                 ),
               )
             else
@@ -181,35 +202,86 @@ class _AiAssistantSheetState extends State<AiAssistantSheet> {
                 ),
               ),
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: tones.map((t) {
-                return ChoiceChip(
-                  label: Text('${t.emoji} ${t.label}'),
-                  selected: _selectedTone == t.id,
-                  onSelected: (_) => setState(() => _selectedTone = t.id),
+            // 2-Column Extension-Style Tone Card Grid
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: tones.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                childAspectRatio: 2.45,
+              ),
+              itemBuilder: (_, idx) {
+                final t = tones[idx];
+                final active = _selectedTone == t.id;
+                return InkWell(
+                  onTap: _loading ? null : () => _generateWithTone(t.id),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      color: active
+                          ? (isDark ? const Color(0x2E22D3EE) : const Color(0x184F46E5))
+                          : (isDark ? AppTheme.bgInputDark : const Color(0xFFF8FAFC)),
+                      border: Border.all(
+                        color: active
+                            ? (isDark ? AppTheme.accentCyan : const Color(0xFF4F46E5))
+                            : (isDark ? AppTheme.borderSubtleDark : AppTheme.borderLight),
+                        width: active ? 1.4 : 1,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '${t.emoji} ${t.label}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: active && isDark ? AppTheme.accentCyan : null,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          t.hint,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            color: isDark ? AppTheme.textMutedDark : AppTheme.textMutedLight,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 );
-              }).toList(),
+              },
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 13)),
+              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12.5)),
             ],
             const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
-                  child: FilledButton.icon(
-                    onPressed: _loading ? null : _generate,
-                    icon: _loading
-                        ? const SizedBox(
-                            height: 16,
-                            width: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                          )
-                        : const Icon(Icons.auto_awesome, size: 18),
-                    label: Text(_loading ? 'Generating...' : 'Generate Draft'),
+                  child: NeonButton(
+                    loading: _loading,
+                    onPressed: () => _generateWithTone(_selectedTone),
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.auto_awesome, size: 17),
+                        SizedBox(width: 6),
+                        Text('Generate Draft'),
+                      ],
+                    ),
                   ),
                 ),
                 if (_mode == 'dm') ...[
@@ -226,7 +298,9 @@ class _AiAssistantSheetState extends State<AiAssistantSheet> {
               TextField(
                 controller: _resultCtrl,
                 maxLines: 4,
-                decoration: const InputDecoration(labelText: 'AI Draft (Tap to edit before inserting)'),
+                decoration: const InputDecoration(
+                  labelText: 'AI Draft (Editable before inserting)',
+                ),
               ),
               const SizedBox(height: 10),
               Row(
@@ -239,19 +313,25 @@ class _AiAssistantSheetState extends State<AiAssistantSheet> {
                           const SnackBar(content: Text('Copied to clipboard!')),
                         );
                       },
-                      icon: const Icon(Icons.copy, size: 18),
+                      icon: const Icon(Icons.copy, size: 17),
                       label: const Text('Copy'),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: FilledButton.icon(
+                    child: NeonButton(
                       onPressed: () async {
                         await widget.onInsertText(_resultCtrl.text);
                         if (context.mounted) Navigator.pop(context);
                       },
-                      icon: const Icon(Icons.check, size: 18),
-                      label: const Text('Insert into Box'),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.check, size: 17),
+                          SizedBox(width: 6),
+                          Text('Insert into Box'),
+                        ],
+                      ),
                     ),
                   ),
                 ],

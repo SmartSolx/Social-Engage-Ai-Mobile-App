@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../config/app_config.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/brand_widgets.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -90,90 +91,92 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Account & Usage Card
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+          GlassCard(
+            highlightBorder: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      height: 44,
+                      width: 44,
+                      decoration: BoxDecoration(
+                        gradient: AppTheme.brandGradient,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        (state.user?.fullName.isNotEmpty == true ? state.user!.fullName[0] : 'U').toUpperCase(),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            state.user?.fullName ?? 'Account',
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                          ),
+                          Text(state.user?.email ?? '', style: Theme.of(context).textTheme.bodySmall),
+                        ],
+                      ),
+                    ),
+                    if (usage != null)
+                      BrandPillBadge(
+                        label: usage.planName.toUpperCase(),
+                        color: AppTheme.accentCyan,
+                      ),
+                  ],
+                ),
+                if (usage != null) ...[
+                  const SizedBox(height: 16),
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      CircleAvatar(
-                        backgroundColor: AppTheme.primaryIndigo,
-                        foregroundColor: Colors.white,
-                        child: Text(
-                          (state.user?.fullName.isNotEmpty == true ? state.user!.fullName[0] : 'U').toUpperCase(),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              state.user?.fullName ?? 'Account',
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                            ),
-                            Text(state.user?.email ?? '', style: Theme.of(context).textTheme.bodySmall),
-                          ],
-                        ),
-                      ),
-                      if (usage != null)
-                        Chip(
-                          label: Text(usage.planName.toUpperCase()),
-                          backgroundColor: AppTheme.primaryIndigo.withValues(alpha: 0.12),
-                        ),
+                      const Text('Monthly AI Quota', style: TextStyle(fontWeight: FontWeight.w600)),
+                      Text('${usage.used} / ${usage.limit}', style: const TextStyle(fontWeight: FontWeight.bold)),
                     ],
                   ),
-                  if (usage != null) ...[
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text('Monthly AI Quota', style: TextStyle(fontWeight: FontWeight.w600)),
-                        Text('${usage.used} / ${usage.limit}'),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    LinearProgressIndicator(
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
                       value: usage.ratio,
                       minHeight: 8,
-                      borderRadius: BorderRadius.circular(8),
+                      color: AppTheme.accentCyan,
                     ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // Day / Night Theme
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Appearance (Day / Night)', style: TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 10),
-                  SegmentedButton<ThemeMode>(
-                    segments: const [
-                      ButtonSegment(value: ThemeMode.light, label: Text('Day'), icon: Icon(Icons.light_mode, size: 16)),
-                      ButtonSegment(value: ThemeMode.dark, label: Text('Night'), icon: Icon(Icons.dark_mode, size: 16)),
-                      ButtonSegment(value: ThemeMode.system, label: Text('Auto'), icon: Icon(Icons.brightness_auto, size: 16)),
-                    ],
-                    selected: {state.themeMode},
-                    onSelectionChanged: (s) => state.setThemeMode(s.first),
                   ),
                 ],
-              ),
+              ],
             ),
           ),
           const SizedBox(height: 14),
 
-          // Platform Toggles
-          Card(
+          GlassCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Appearance (Day / Night)', style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 10),
+                SegmentedButton<ThemeMode>(
+                  segments: const [
+                    ButtonSegment(value: ThemeMode.light, label: Text('Day'), icon: Icon(Icons.light_mode, size: 16)),
+                    ButtonSegment(value: ThemeMode.dark, label: Text('Night'), icon: Icon(Icons.dark_mode, size: 16)),
+                    ButtonSegment(value: ThemeMode.system, label: Text('Auto'), icon: Icon(Icons.brightness_auto, size: 16)),
+                  ],
+                  selected: {state.themeMode},
+                  onSelectionChanged: (s) => state.setThemeMode(s.first),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          GlassCard(
+            padding: const EdgeInsets.symmetric(vertical: 8),
             child: Column(
               children: [
                 const ListTile(
@@ -205,82 +208,77 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 14),
 
-          // AI Provider & BYOK
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text('AI Engine & BYOK Key', style: TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    value: ['groq', 'gemini', 'openrouter', 'cloudflare', 'custom'].contains(settings.preferredProvider)
-                        ? settings.preferredProvider
-                        : 'groq',
-                    decoration: const InputDecoration(labelText: 'AI Provider'),
-                    items: const [
-                      DropdownMenuItem(value: 'groq', child: Text('Groq (Ultra-Fast)')),
-                      DropdownMenuItem(value: 'gemini', child: Text('Google Gemini')),
-                      DropdownMenuItem(value: 'openrouter', child: Text('OpenRouter')),
-                      DropdownMenuItem(value: 'cloudflare', child: Text('Cloudflare Workers AI')),
-                      DropdownMenuItem(value: 'custom', child: Text('Custom OpenAI Endpoint (Premium)')),
-                    ],
-                    onChanged: (v) {
-                      if (v != null) _updateSetting({'preferredProvider': v});
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _modelCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Preferred Model (Optional)',
-                      hintText: 'Leave blank for default recommended model',
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _apiKeyCtrl,
-                    obscureText: true,
-                    decoration: InputDecoration(
-                      labelText: settings.hasApiKey
-                          ? 'Update API Key (Saved: ${settings.apiKeyHint})'
-                          : 'Personal API Key (BYOK Optional)',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton(
-                          onPressed: _saving
-                              ? null
-                              : () => _updateSetting({
-                                    'preferredModel': _modelCtrl.text.trim(),
-                                    if (_apiKeyCtrl.text.trim().isNotEmpty) 'apiKey': _apiKeyCtrl.text.trim(),
-                                  }),
-                          child: const Text('Save AI Config'),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      OutlinedButton(
-                        onPressed: _testing ? null : _testAi,
-                        child: Text(_testing ? 'Testing...' : 'Test AI'),
-                      ),
-                    ],
-                  ),
-                  if (_testResult != null) ...[
-                    const SizedBox(height: 10),
-                    Text(_testResult!, style: Theme.of(context).textTheme.bodySmall),
+          GlassCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text('AI Engine & BYOK Key', style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  value: ['groq', 'gemini', 'openrouter', 'cloudflare', 'custom'].contains(settings.preferredProvider)
+                      ? settings.preferredProvider
+                      : 'groq',
+                  decoration: const InputDecoration(labelText: 'AI Provider'),
+                  items: const [
+                    DropdownMenuItem(value: 'groq', child: Text('Groq (Ultra-Fast)')),
+                    DropdownMenuItem(value: 'gemini', child: Text('Google Gemini')),
+                    DropdownMenuItem(value: 'openrouter', child: Text('OpenRouter')),
+                    DropdownMenuItem(value: 'cloudflare', child: Text('Cloudflare Workers AI')),
+                    DropdownMenuItem(value: 'custom', child: Text('Custom OpenAI Endpoint (Premium)')),
                   ],
+                  onChanged: (v) {
+                    if (v != null) _updateSetting({'preferredProvider': v});
+                  },
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _modelCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Preferred Model (Optional)',
+                    hintText: 'Leave blank for default recommended model',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _apiKeyCtrl,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: settings.hasApiKey
+                        ? 'Update API Key (Saved: ${settings.apiKeyHint})'
+                        : 'Personal API Key (BYOK Optional)',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: NeonButton(
+                        loading: _saving,
+                        onPressed: () => _updateSetting({
+                          'preferredModel': _modelCtrl.text.trim(),
+                          if (_apiKeyCtrl.text.trim().isNotEmpty) 'apiKey': _apiKeyCtrl.text.trim(),
+                        }),
+                        child: const Text('Save AI Config'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    OutlinedButton(
+                      onPressed: _testing ? null : _testAi,
+                      child: Text(_testing ? 'Testing...' : 'Test AI'),
+                    ),
+                  ],
+                ),
+                if (_testResult != null) ...[
+                  const SizedBox(height: 10),
+                  Text(_testResult!, style: Theme.of(context).textTheme.bodySmall),
                 ],
-              ),
+              ],
             ),
           ),
           const SizedBox(height: 14),
 
-          // Upgrade & Legal Links
-          Card(
+          GlassCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
               children: [
                 ListTile(
@@ -300,17 +298,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
                 ListTile(
-                  leading: const Icon(Icons.logout, color: Colors.redAccent),
-                  title: const Text('Sign Out', style: TextStyle(color: Colors.redAccent)),
+                  leading: const Icon(Icons.logout, color: Color(0xFFFB7185)),
+                  title: const Text('Sign Out', style: TextStyle(color: Color(0xFFFB7185))),
                   onTap: state.logout,
                 ),
               ],
             ),
           ),
           const SizedBox(height: 24),
+          const Center(child: BrandLogoWidget(iconSize: 22, fontSize: 13)),
+          const SizedBox(height: 4),
           Center(
             child: Text(
-              '${AppConfig.appName} v${AppConfig.appVersion}',
+              'v${AppConfig.appVersion}',
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),

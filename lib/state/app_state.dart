@@ -9,7 +9,7 @@ class AppState extends ChangeNotifier {
 
   bool isInitializing = true;
   bool isAuthenticated = false;
-  ThemeMode themeMode = ThemeMode.system;
+  ThemeMode themeMode = ThemeMode.dark;
 
   UserProfile? user;
   UsageSummary? usage;

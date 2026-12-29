@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/brand_widgets.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -94,7 +95,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       final token = res['accessToken']?.toString() ?? '';
       if (token.isEmpty) {
-        throw Exception('Server did not return a mobile access token. Please use Quick Browser Connect below.');
+        throw Exception('Server did not return a mobile access token. Please use 1-Tap Browser Connect below.');
       }
       await state.completeLoginWithToken(token);
     } catch (e) {
@@ -155,179 +156,201 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final state = context.watch<AppState>();
+
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppTheme.primaryIndigo, AppTheme.primaryViolet],
-                      ),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(Icons.auto_awesome, color: Colors.white, size: 32),
-                        SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Social Engage AI',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              Text(
-                                'LinkedIn, Facebook, Instagram & X Copilot',
-                                style: TextStyle(color: Colors.white70, fontSize: 12),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+      body: Stack(
+        children: [
+          if (isDark)
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment(0, -0.85),
+                    radius: 1.25,
+                    colors: [Color(0x386366F1), Color(0x1822D3EE), AppTheme.bgCanvasDark],
                   ),
-                  const SizedBox(height: 24),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  _isSignup ? 'Create Account' : 'Sign In to Workspace',
-                                  style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: _loading
-                                    ? null
-                                    : () => setState(() {
-                                          _isSignup = !_isSignup;
-                                          _otpSent = false;
-                                          _errorMessage = null;
-                                        }),
-                                child: Text(_isSignup ? 'Have an account?' : 'Create account'),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          if (_isSignup) ...[
-                            TextField(
-                              controller: _nameCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Full Name',
-                                prefixIcon: Icon(Icons.person_outline),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-                          TextField(
-                            controller: _emailCtrl,
-                            keyboardType: TextInputType.emailAddress,
-                            decoration: const InputDecoration(
-                              labelText: 'Email Address',
-                              prefixIcon: Icon(Icons.email_outlined),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          TextField(
-                            controller: _passwordCtrl,
-                            obscureText: true,
-                            decoration: const InputDecoration(
-                              labelText: 'Password (min 8 chars)',
-                              prefixIcon: Icon(Icons.lock_outline),
-                            ),
-                          ),
-                          if (_otpSent) ...[
-                            const SizedBox(height: 12),
-                            TextField(
-                              controller: _otpCtrl,
-                              keyboardType: TextInputType.number,
-                              maxLength: 6,
-                              decoration: const InputDecoration(
-                                labelText: '6-Digit Verification Code',
-                                prefixIcon: Icon(Icons.verified_user_outlined),
-                              ),
-                            ),
-                          ],
-                          if (_errorMessage != null) ...[
-                            const SizedBox(height: 10),
-                            Text(
-                              _errorMessage!,
-                              style: TextStyle(color: theme.colorScheme.error, fontSize: 13),
-                            ),
-                          ],
-                          if (_statusMessage != null) ...[
-                            const SizedBox(height: 10),
-                            Text(
-                              _statusMessage!,
-                              style: const TextStyle(color: AppTheme.emerald, fontSize: 13),
-                            ),
-                          ],
-                          const SizedBox(height: 16),
-                          FilledButton(
-                            onPressed: _loading ? null : (_otpSent ? _verifyOtp : _requestOtp),
-                            child: _loading
-                                ? const SizedBox(
-                                    height: 20,
-                                    width: 20,
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                  )
-                                : Text(_otpSent ? 'Verify & Sign In' : 'Send 6-Digit Code'),
-                          ),
-                          const SizedBox(height: 12),
-                          const Divider(),
-                          const SizedBox(height: 8),
-                          OutlinedButton.icon(
-                            onPressed: _loading ? null : _startQuickBrowserConnect,
-                            icon: const Icon(Icons.qr_code_2),
-                            label: Text(
-                              _pairingCode == null
-                                  ? '1-Tap Connect via Browser (Google / LinkedIn)'
-                                  : 'Waiting for Approval ($_pairingCode)...',
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          TextButton.icon(
-                            onPressed: () => setState(() => _showServerSettings = !_showServerSettings),
-                            icon: const Icon(Icons.dns_outlined, size: 16),
-                            label: const Text('Custom Self-Hosted SaaS URL'),
-                          ),
-                          if (_showServerSettings) ...[
-                            const SizedBox(height: 8),
-                            TextField(
-                              controller: _serverCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'SaaS Base URL',
-                                hintText: 'https://engage.smartsolx.com',
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
+          SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const BrandLogoWidget(iconSize: 30, fontSize: 17),
+                      IconButton(
+                        tooltip: isDark ? 'Switch to Day Mode' : 'Switch to Night Mode',
+                        icon: Icon(isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
+                        onPressed: () => state.setThemeMode(isDark ? ThemeMode.light : ThemeMode.dark),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(20),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 430),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Center(
+                              child: BrandPillBadge(
+                                label: 'LinkedIn • Facebook • Instagram • X',
+                                icon: Icons.auto_awesome,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Text(
+                              _isSignup ? 'Create Your Workspace' : 'Welcome Back',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.4,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Sign in to sync your Brand Voice, AI Comment Studio, Post Studio & Smart Social Browser.',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: isDark ? AppTheme.textMutedDark : AppTheme.textMutedLight,
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            GlassCard(
+                              highlightBorder: true,
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          _isSignup ? 'Sign Up with Email' : 'Sign In with Email',
+                                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                                        ),
+                                      ),
+                                      TextButton(
+                                        onPressed: _loading
+                                            ? null
+                                            : () => setState(() {
+                                                  _isSignup = !_isSignup;
+                                                  _otpSent = false;
+                                                  _errorMessage = null;
+                                                }),
+                                        child: Text(_isSignup ? 'Sign In' : 'Create Account'),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  if (_isSignup) ...[
+                                    TextField(
+                                      controller: _nameCtrl,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Full Name',
+                                        prefixIcon: Icon(Icons.person_outline, size: 19),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                  ],
+                                  TextField(
+                                    controller: _emailCtrl,
+                                    keyboardType: TextInputType.emailAddress,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Email Address',
+                                      prefixIcon: Icon(Icons.email_outlined, size: 19),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  TextField(
+                                    controller: _passwordCtrl,
+                                    obscureText: true,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Password (min 8 chars)',
+                                      prefixIcon: Icon(Icons.lock_outline, size: 19),
+                                    ),
+                                  ),
+                                  if (_otpSent) ...[
+                                    const SizedBox(height: 12),
+                                    TextField(
+                                      controller: _otpCtrl,
+                                      keyboardType: TextInputType.number,
+                                      maxLength: 6,
+                                      decoration: const InputDecoration(
+                                        labelText: '6-Digit Verification Code',
+                                        prefixIcon: Icon(Icons.verified_user_outlined, size: 19),
+                                      ),
+                                    ),
+                                  ],
+                                  if (_errorMessage != null) ...[
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      _errorMessage!,
+                                      style: TextStyle(color: theme.colorScheme.error, fontSize: 12.5),
+                                    ),
+                                  ],
+                                  if (_statusMessage != null) ...[
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      _statusMessage!,
+                                      style: const TextStyle(color: AppTheme.emerald, fontSize: 12.5),
+                                    ),
+                                  ],
+                                  const SizedBox(height: 16),
+                                  NeonButton(
+                                    loading: _loading,
+                                    onPressed: _otpSent ? _verifyOtp : _requestOtp,
+                                    child: Text(_otpSent ? 'Verify & Sign In' : 'Send 6-Digit Code'),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  const Divider(),
+                                  const SizedBox(height: 10),
+                                  OutlinedButton.icon(
+                                    onPressed: _loading ? null : _startQuickBrowserConnect,
+                                    icon: const Icon(Icons.qr_code_2, size: 18),
+                                    label: Text(
+                                      _pairingCode == null
+                                          ? '1-Tap Connect via Browser (Google / LinkedIn)'
+                                          : 'Waiting for Approval ($_pairingCode)...',
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  TextButton.icon(
+                                    onPressed: () => setState(() => _showServerSettings = !_showServerSettings),
+                                    icon: const Icon(Icons.dns_outlined, size: 16),
+                                    label: const Text('Custom Self-Hosted SaaS URL'),
+                                  ),
+                                  if (_showServerSettings) ...[
+                                    const SizedBox(height: 8),
+                                    TextField(
+                                      controller: _serverCtrl,
+                                      decoration: const InputDecoration(
+                                        labelText: 'SaaS Base URL',
+                                        hintText: 'https://engage.smartsolx.com',
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

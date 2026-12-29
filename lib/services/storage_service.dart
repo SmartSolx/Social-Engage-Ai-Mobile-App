@@ -49,14 +49,14 @@ class StorageService {
 
   Future<ThemeMode> getThemeMode() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_kThemeMode) ?? 'system';
+    final raw = prefs.getString(_kThemeMode) ?? 'dark';
     switch (raw) {
       case 'light':
         return ThemeMode.light;
-      case 'dark':
-        return ThemeMode.dark;
-      default:
+      case 'system':
         return ThemeMode.system;
+      default:
+        return ThemeMode.dark;
     }
   }
 
