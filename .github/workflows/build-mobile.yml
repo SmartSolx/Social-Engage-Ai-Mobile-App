@@ -5,10 +5,15 @@ on:
   push:
     branches: [main, master]
 
+permissions:
+  contents: write
+
 jobs:
   build-android:
     name: Build Android APK & Play Store AAB
     runs-on: ubuntu-latest
+    env:
+      HAS_FTP_SECRETS: ${{ secrets.FTP_SERVER != '' && secrets.FTP_USERNAME != '' && secrets.FTP_PASSWORD != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -28,9 +33,10 @@ jobs:
             flutter create --platforms=android --org com.smartsolx --project-name social_engage_ai .
           fi
 
-      - name: Install dependencies, analyze & test
+      - name: Install dependencies, generate Social Engage AI icon, analyze & test
         run: |
           flutter pub get
+          dart run flutter_launcher_icons
           flutter analyze --no-fatal-infos
           flutter test
 
@@ -40,17 +46,44 @@ jobs:
       - name: Build Google Play Store App Bundle (AAB)
         run: flutter build appbundle --release
 
+      - name: Prepare named APK for direct deployment
+        run: |
+          mkdir -p apk-deploy
+          cp build/app/outputs/flutter-apk/app-release.apk apk-deploy/social-engage-ai.apk
+
       - name: Upload Android APK Artifact (Website Download)
         uses: actions/upload-artifact@v4
         with:
           name: social-engage-ai-android-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: apk-deploy/social-engage-ai.apk
 
       - name: Upload Play Store AAB Artifact
         uses: actions/upload-artifact@v4
         with:
           name: social-engage-ai-playstore-aab
           path: build/app/outputs/bundle/release/app-release.aab
+
+      - name: Auto-Publish Latest GitHub Release (social-engage-ai.apk)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Social Engage AI Mobile App (Latest)
+          make_latest: true
+          files: |
+            apk-deploy/social-engage-ai.apk
+            build/app/outputs/bundle/release/app-release.aab
+
+      - name: Auto-Deploy social-engage-ai.apk directly to engage.smartsolx.com/downloads/
+        if: env.HAS_FTP_SECRETS == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: ${{ secrets.FTP_SERVER_DIR || './' }}downloads/
+          local-dir: ./apk-deploy/
+          protocol: ftps
+          dangerous-clean-slate: false
 
   build-ios:
     name: Build iOS (App Store / TestFlight Ready)
@@ -69,9 +102,10 @@ jobs:
             flutter create --platforms=ios --org com.smartsolx --project-name social_engage_ai .
           fi
 
-      - name: Install dependencies & build iOS (no-codesign verification)
+      - name: Install dependencies, generate icon & build iOS (no-codesign verification)
         run: |
           flutter pub get
+          dart run flutter_launcher_icons
           flutter build ios --release --no-codesign
 
       - name: Upload iOS Runner Archive
