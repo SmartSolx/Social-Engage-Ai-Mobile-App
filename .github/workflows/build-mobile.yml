@@ -27,16 +27,16 @@ jobs:
           flutter-version: '3.29.3'
           channel: 'stable'
 
-      - name: Scaffold native Android & iOS wrappers if needed
+      - name: Scaffold native Android wrapper if needed
         run: |
-          if [ ! -f android/build.gradle ] && [ ! -f android/build.gradle.kts ] || [ ! -d ios/Runner.xcodeproj ]; then
-            flutter create --platforms=android,ios --org com.smartsolx --project-name social_engage_ai .
+          if [ ! -f android/build.gradle ] && [ ! -f android/build.gradle.kts ]; then
+            flutter create --platforms=android --org com.smartsolx --project-name social_engage_ai .
           fi
 
       - name: Install dependencies, generate Social Engage AI icon, analyze & test
         run: |
           flutter pub get
-          dart run flutter_launcher_icons
+          dart run flutter_launcher_icons -f flutter_launcher_icons_android.yaml
           flutter analyze --no-fatal-infos
           flutter test
 
@@ -96,16 +96,17 @@ jobs:
           flutter-version: '3.29.3'
           channel: 'stable'
 
-      - name: Scaffold native Android & iOS wrappers if needed
+      - name: Scaffold native iOS wrapper if needed
         run: |
-          if [ ! -f android/build.gradle ] && [ ! -f android/build.gradle.kts ] || [ ! -d ios/Runner.xcodeproj ]; then
-            flutter create --platforms=android,ios --org com.smartsolx --project-name social_engage_ai .
+          if [ ! -d ios/Runner.xcodeproj ]; then
+            flutter create --platforms=ios --org com.smartsolx --project-name social_engage_ai .
           fi
+          mkdir -p ios/Runner/Assets.xcassets/AppIcon.appiconset
 
       - name: Install dependencies, generate icon & build iOS (no-codesign verification)
         run: |
           flutter pub get
-          dart run flutter_launcher_icons
+          dart run flutter_launcher_icons -f flutter_launcher_icons_ios.yaml
           flutter build ios --release --no-codesign
 
       - name: Upload iOS Runner Archive
